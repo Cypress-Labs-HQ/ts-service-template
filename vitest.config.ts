@@ -63,6 +63,10 @@ export default defineConfig({
         // and createOpsAlerts, each tested on its own (shared/config.test.ts,
         // integrations/slack/ops-alerts.test.ts).
         'src/worker/ops-alert.ts',
+        // Command wiring only: argv and the answer parsed by Zod schemas,
+        // loadOptionalLlmConfig and createOpenRouterModel, each tested on its
+        // own (shared/config.test.ts, integrations/openrouter/structured-model.test.ts).
+        'src/worker/llm-structured.ts',
         // Only connects stdio. The same MCP tools run over linked transports in server.test.ts.
         'src/mcp/index.ts',
       ],

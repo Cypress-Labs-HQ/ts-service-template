@@ -137,7 +137,8 @@ Use Vite preview for local verification only.
 src/
   domain/    pure decision logic — relative imports only; no I/O, timers, process
   app/       use-cases over ports (interfaces) — tested against in-memory fakes
-  integrations/ third-party clients app/ calls directly (Slack ops alerts);
+  integrations/ third-party clients app/ calls directly (Slack ops alerts,
+                OpenRouter structured outputs);
                 they import only shared/, domain/ and packages
   infra/db/     the ONLY place SQL/ORM imports are legal; 100% per-file coverage
   infra/http/   Express surface; strict Zod at the edge, one error→status map

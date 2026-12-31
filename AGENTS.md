@@ -14,7 +14,9 @@ resource; replace it with your real domain.
   (db + http adapters) ← `api/worker/mcp/` (wiring shells). Dependencies point
   left only — lint-enforced, probe-tested (ADR-0002).
 - `src/integrations/<service>/` holds clients of third-party services
-  (Slack's ops alerts today). `app/` calls them directly; the shells
+  (Slack's ops alerts, and OpenRouter's structured-output calls for
+  one-shot answers that are data; the conversational agent stays in
+  `infra/agent/`). `app/` calls them directly; the shells
   construct them from config. An integration owns its types and imports only
   `shared/`, `domain/` and packages, never `app/` or the shells. `infra/` and
   `integrations/` never import each other. Lint-enforced, probe-tested.

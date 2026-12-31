@@ -113,3 +113,31 @@ export function loadOptionalLlmConfig(
   const key = env['OPENROUTER_API_KEY'];
   return key === undefined || key === '' ? null : loadLlmConfig(env);
 }
+
+// Slack IDs are upper-case letters and digits; a public or private channel's
+// starts with C (older private ones with G). A name like #alerts is refused:
+// the ID survives renames.
+const SlackEnv = z.object({
+  // A bot token with chat:write. Only its shape is checked, and the error never
+  // echoes it (see loadLlmConfig).
+  SLACK_BOT_TOKEN: z.string().regex(/^xoxb-[A-Za-z0-9-]+$/, 'Expected a Slack bot token (xoxb-…)'),
+  SLACK_ALERTS_CHANNEL: z.string().regex(/^[CG][A-Z0-9]{8,}$/, 'Expected a Slack channel ID'),
+});
+
+export type SlackConfig = Readonly<{ token: string; channel: string }>;
+
+/**
+ * Where ops alerts go. Without a bot token (unset or blank) they go to the
+ * log, which is how development runs. A set token needs the channel ID with it.
+ */
+export function loadSlackConfig(
+  env: Record<string, string | undefined> = process.env,
+): SlackConfig | null {
+  const token = env['SLACK_BOT_TOKEN'];
+  if (token === undefined || token === '') return null;
+  const parsed = SlackEnv.safeParse(env);
+  if (!parsed.success) {
+    throw new Error(`Invalid Slack configuration:\n${z.prettifyError(parsed.error)}`);
+  }
+  return { token: parsed.data.SLACK_BOT_TOKEN, channel: parsed.data.SLACK_ALERTS_CHANNEL };
+}

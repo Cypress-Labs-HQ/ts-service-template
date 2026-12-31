@@ -144,6 +144,28 @@ const restrictedAgentInternalsPatternBase = [
   },
 ];
 
+// The layers an integration must not reach (ADR-0002 plus AGENTS.md): app/
+// calls integrations/, never the reverse; infra/ and integrations/ never import
+// each other; the entrypoint shells are the rightmost layer. Shared by the
+// integrations/ production and test blocks.
+const restrictedIntegrationsEscapePatternsBase = [
+  {
+    group: ['**/app/**'],
+    message:
+      'app/ calls into integrations/, never the reverse: an integration owns its types and imports only shared/, domain/ and packages.',
+  },
+  {
+    group: ['**/infra/**'],
+    message:
+      'infra/ and integrations/ never import each other: app/ calls integrations/ directly, and infra/ reaches them only through app/.',
+  },
+  {
+    group: ['**/api/**', '**/worker/**', '**/mcp/**'],
+    message:
+      'integrations/ must not import the entrypoint shells (api/, worker/, mcp/) — they are the rightmost layer.',
+  },
+];
+
 // Baseline for the fetch-without-signal ban: a hung upstream pins a
 // resident-service slot forever. `fetch(url)` with no second argument at all
 // is structurally incapable of ever carrying an AbortSignal — the simplest
@@ -483,6 +505,7 @@ export default tseslint.config(
               group: [
                 '**/infra/**',
                 '**/app/**',
+                '**/integrations/**',
                 '**/api/**',
                 '**/worker/**',
                 '**/mcp/**',
@@ -515,6 +538,7 @@ export default tseslint.config(
               group: [
                 '**/infra/**',
                 '**/app/**',
+                '**/integrations/**',
                 '**/api/**',
                 '**/worker/**',
                 '**/mcp/**',
@@ -556,6 +580,9 @@ export default tseslint.config(
 
   // ── Layer boundaries (ADR-0002): dependencies point left only ─────────────
   // domain ← app ← infra ← entrypoints, with shared/ a leaf of confined seams.
+  // integrations/ (clients of third-party services) sit beside app/: app/ calls
+  // them directly, they import only shared/, domain/ and packages, and infra/
+  // and integrations/ never import each other (AGENTS.md).
   // Each block below is the LAST no-restricted-imports match for its files, so
   // it re-spreads every baseline that must keep holding there (flat-config
   // trap above). Probes: src/eslint-guardrails.test.ts "layer boundaries".
@@ -579,6 +606,51 @@ export default tseslint.config(
               message:
                 'infra/ must not import the entrypoint shells (api/, worker/) — they are the rightmost layer (ADR-0002).',
             },
+            {
+              group: ['**/integrations/**'],
+              message:
+                'infra/ and integrations/ never import each other: app/ calls integrations/ directly, and infra/ reaches them only through app/.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  // integrations/: clients of third-party services (an email sender, a
+  // payment API, a webhook signature check). app/ calls into them directly,
+  // never the reverse, so an integration owns its types and may import only
+  // shared/, domain/ and packages — never app/, infra/ or the entrypoint
+  // shells. infra/ and integrations/ never import each other.
+  {
+    files: ['src/integrations/**/*.ts'],
+    ignores: ['src/**/db/**', '**/*.test.ts', '**/*.spec.ts', '**/*.testing.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            ...restrictedSqlImportPatternsBase,
+            ...restrictedTestingImportPatternBase,
+            ...restrictedMastraImportPatternBase,
+            ...restrictedAgentInternalsPatternBase,
+            ...restrictedIntegrationsEscapePatternsBase,
+          ],
+        },
+      ],
+    },
+  },
+  // integrations/ tests: test tooling is fine, the layer rule still holds — an
+  // integration is tested against its own types and a stubbed transport, never
+  // through app/ or infra/.
+  {
+    files: ['src/integrations/**/*.{test,spec}.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            ...restrictedSqlImportPatternsBase,
+            ...restrictedIntegrationsEscapePatternsBase,
           ],
         },
       ],
@@ -623,6 +695,11 @@ export default tseslint.config(
               message:
                 'The agent reaches app data through app/ use cases, and gets its own storage injected; it never imports db/ modules.',
             },
+            {
+              group: ['**/integrations/**'],
+              message:
+                'infra/ and integrations/ never import each other: app/ calls integrations/ directly, and infra/ reaches them only through app/.',
+            },
           ],
         },
       ],
@@ -646,6 +723,11 @@ export default tseslint.config(
               group: ['**/api/**', '**/worker/**', '**/mcp/**'],
               message:
                 'db/ modules must not import the entrypoint shells (api/, worker/) — they are the rightmost layer (ADR-0002).',
+            },
+            {
+              group: ['**/integrations/**'],
+              message:
+                'infra/ and integrations/ never import each other: app/ calls integrations/ directly, and infra/ reaches them only through app/.',
             },
           ],
         },
@@ -679,9 +761,16 @@ export default tseslint.config(
             ...restrictedMastraImportPatternBase,
             ...restrictedAgentInternalsPatternBase,
             {
-              group: ['**/app/**', '**/infra/**', '**/api/**', '**/worker/**', '**/mcp/**'],
+              group: [
+                '**/app/**',
+                '**/infra/**',
+                '**/integrations/**',
+                '**/api/**',
+                '**/worker/**',
+                '**/mcp/**',
+              ],
               message:
-                'shared/ is a leaf layer: it must not import app/, infra/, or the entrypoints (ADR-0002).',
+                'shared/ is a leaf layer: it must not import app/, infra/, integrations/, or the entrypoints (ADR-0002).',
             },
           ],
         },
@@ -702,18 +791,25 @@ export default tseslint.config(
             ...restrictedMastraImportPatternBase,
             ...restrictedAgentInternalsPatternBase,
             {
-              group: ['**/app/**', '**/infra/**', '**/api/**', '**/worker/**', '**/mcp/**'],
+              group: [
+                '**/app/**',
+                '**/infra/**',
+                '**/integrations/**',
+                '**/api/**',
+                '**/worker/**',
+                '**/mcp/**',
+              ],
               message:
-                'shared/ is a leaf layer: it must not import app/, infra/, or the entrypoints (ADR-0002).',
+                'shared/ is a leaf layer: it must not import app/, infra/, integrations/, or the entrypoints (ADR-0002).',
             },
           ],
         },
       ],
     },
   },
-  // app/ production code: domain/ and shared/ only. Adapters are reached
-  // through ports app/ declares and the shells inject — importing infra/
-  // directly would weld the use-cases to an adapter.
+  // app/ production code: domain/, shared/ and integrations/. infra/ adapters
+  // are reached through ports app/ declares and the shells inject — importing
+  // infra/ directly would weld the use-cases to an adapter.
   {
     files: ['src/app/**/*.ts'],
     ignores: ['**/*.test.ts', '**/*.spec.ts', '**/*.testing.ts'],

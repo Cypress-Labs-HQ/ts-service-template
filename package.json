@@ -26,6 +26,7 @@
     "knip": "knip",
     "api": "tsx --env-file-if-exists=.env src/api/index.ts",
     "worker": "tsx --env-file-if-exists=.env src/worker/index.ts",
+    "ops:alert": "tsx --env-file-if-exists=.env src/worker/ops-alert.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file-if-exists=.env src/infra/db/migrate.ts",
     "check": "npm-run-all --print-label --parallel typecheck lint knip format:check --sequential test",

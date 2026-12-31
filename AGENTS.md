@@ -13,6 +13,17 @@ resource; replace it with your real domain.
 - Layers: `domain/` (pure) ← `app/` (use-cases over ports) ← `infra/`
   (db + http adapters) ← `api/worker/mcp/` (wiring shells). Dependencies point
   left only — lint-enforced, probe-tested (ADR-0002).
+- `src/integrations/<service>/` holds clients of third-party services
+  (Slack's ops alerts today). `app/` calls them directly; the shells
+  construct them from config. An integration owns its types and imports only
+  `shared/`, `domain/` and packages, never `app/` or the shells. `infra/` and
+  `integrations/` never import each other. Lint-enforced, probe-tested.
+  Why a layer and not an `app/` port per client: a client of someone else's
+  API is not ours to abstract — its request, errors and limits are the
+  vendor's — so it keeps its own types next to its transport, and `app/`
+  takes it as a dependency like any other. Keep one vendor per directory,
+  `fetch` with an `AbortSignal.timeout` over an SDK where one request will
+  do, `fetch` injectable for tests, and a log fallback when the key is unset.
 - `domain/` is pure: relative imports only, no I/O, no timers, no
   `process`; time and randomness are passed in as values.
 - Ambient access is confined: `process.env` only in `src/shared/config.ts`,

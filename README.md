@@ -137,6 +137,8 @@ Use Vite preview for local verification only.
 src/
   domain/    pure decision logic — relative imports only; no I/O, timers, process
   app/       use-cases over ports (interfaces) — tested against in-memory fakes
+  integrations/ third-party clients app/ calls directly (Slack ops alerts);
+                they import only shared/, domain/ and packages
   infra/db/     the ONLY place SQL/ORM imports are legal; 100% per-file coverage
   infra/http/   Express surface; strict Zod at the edge, one error→status map
   infra/mcp/    local read-only tool adapter
@@ -157,7 +159,8 @@ happen?" always has a single answer:
 | Randomness    | `node:crypto` (never Math.random)  | no-restricted-properties |
 
 Plus: the layer boundaries themselves are import-banned (app/ ⇸ infra/ or
-entrypoints, shared/ ⇸ app|infra, infra/ ⇸ entrypoints — each with probes),
+entrypoints, shared/ ⇸ app|infra|integrations, infra/ ⇸ entrypoints|integrations,
+integrations/ ⇸ app|infra|entrypoints — each with probes),
 import cycles banned, phantom (undeclared) dependency imports banned,
 deterministic import order, `fetch()` without an AbortSignal banned in
 production code, the `Number(x) || default` falsy-parse footgun banned, and

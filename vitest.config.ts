@@ -59,6 +59,10 @@ export default defineConfig({
         // nothing to unit-test without standing up the whole process.
         'src/api/index.ts',
         'src/worker/index.ts',
+        // Command wiring only: argv parsed by the OpsAlert schema, loadSlackConfig
+        // and createOpsAlerts, each tested on its own (shared/config.test.ts,
+        // integrations/slack/ops-alerts.test.ts).
+        'src/worker/ops-alert.ts',
         // Only connects stdio. The same MCP tools run over linked transports in server.test.ts.
         'src/mcp/index.ts',
       ],

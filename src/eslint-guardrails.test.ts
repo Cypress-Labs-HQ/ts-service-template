@@ -27,6 +27,7 @@ const SHARED_DB_PROBES = path.join(ROOT, 'src', 'shared', 'db', '__lint-probes__
 const INFRA_PROBES = path.join(ROOT, 'src', 'infra', '__lint-probes__');
 const DB_PROBES = path.join(ROOT, 'src', 'infra', 'db', '__lint-probes__');
 const AGENT_PROBES = path.join(ROOT, 'src', 'infra', 'agent', '__lint-probes__');
+const INTEGRATIONS_PROBES = path.join(ROOT, 'src', 'integrations', '__lint-probes__');
 const PROBE_DIRS = [
   SRC_PROBES,
   DOMAIN_PROBES,
@@ -36,9 +37,64 @@ const PROBE_DIRS = [
   INFRA_PROBES,
   DB_PROBES,
   AGENT_PROBES,
+  INTEGRATIONS_PROBES,
 ];
 
+/** One import of a real integration, from a probe `depth` directories below src/. */
+const integrationImport = (depth: number) =>
+  [
+    `import { createOpsAlerts } from '${'../'.repeat(depth)}integrations/slack/ops-alerts.js';`,
+    'export const used = { createOpsAlerts };',
+  ].join('\n');
+
 const probeFiles: Record<string, string> = {
+  // integrations/ (AGENTS.md): an integration imports only shared/, domain/ and
+  // packages. app/, infra/ (db and http alike) and the shells fire, one per
+  // line 1-6, and so do the re-spread baselines: SQL (7), a .testing module
+  // (8) and Mastra (9).
+  [path.join(INTEGRATIONS_PROBES, 'escape.ts')]: [
+    "import { createTaskService } from '../../app/task-service.js';",
+    "import { connectLiveDb } from '../../infra/db/live-db.js';",
+    "import { buildApp } from '../../infra/http/app.js';",
+    "import '../../api/index.js';",
+    "import '../../worker/index.js';",
+    "import '../../mcp/index.js';",
+    "import pg from 'pg';",
+    "import { capturingLogger } from '../../shared/logger.testing.js';",
+    "import { Agent } from '@mastra/core/agent';",
+    'export const used = { createTaskService, connectLiveDb, buildApp, pg, capturingLogger, Agent };',
+  ].join('\n'),
+  // ...while shared/, domain/, packages and node builtins stay importable.
+  [path.join(INTEGRATIONS_PROBES, 'allowed.ts')]: [
+    "import { createHmac } from 'node:crypto';",
+    "import { z } from 'zod';",
+    "import { TASK_STATUSES } from '../../domain/task.js';",
+    "import { systemClock } from '../../shared/clock.js';",
+    'export const used = { createHmac, z, TASK_STATUSES, systemClock };',
+  ].join('\n'),
+  // integrations/ TESTS may import test tooling and test-support modules, but
+  // not app/, infra/ or SQL (lines 3-5). Written mid-run, so vitest's startup
+  // collection never picks it up.
+  [path.join(INTEGRATIONS_PROBES, 'escape.test.ts')]: [
+    "import { describe } from 'vitest';",
+    "import { capturingLogger } from '../../shared/logger.testing.js';",
+    "import { createTaskService } from '../../app/task-service.js';",
+    "import { createMigratedTestDb } from '../../infra/db/pglite.testing.js';",
+    "import pg from 'pg';",
+    'export const used = { describe, capturingLogger, createTaskService, createMigratedTestDb, pg };',
+  ].join('\n'),
+  // Who may import an integration: app/ and the shells may; infra/ (every
+  // zone), shared/ and domain/ may not.
+  [path.join(APP_PROBES, 'integrations.ts')]: integrationImport(2),
+  [path.join(APP_PROBES, 'integrations.test.ts')]: integrationImport(2),
+  [path.join(SRC_PROBES, 'integrations.ts')]: integrationImport(1),
+  [path.join(INFRA_PROBES, 'integrations.ts')]: integrationImport(2),
+  [path.join(DB_PROBES, 'integrations.ts')]: integrationImport(3),
+  [path.join(AGENT_PROBES, 'integrations.ts')]: integrationImport(3),
+  [path.join(SHARED_PROBES, 'integrations.ts')]: integrationImport(2),
+  [path.join(SHARED_DB_PROBES, 'integrations.ts')]: integrationImport(3),
+  [path.join(DOMAIN_PROBES, 'integrations.ts')]: integrationImport(2),
+  [path.join(DOMAIN_PROBES, 'integrations.test.ts')]: integrationImport(2),
   // The agent module cannot see the API that hosts it (the entrypoints,
   // infra/http, express, Better Auth, tRPC, node:http) nor db/ (app data comes
   // through app/ use cases; its own store is injected), so it can move to its
@@ -563,6 +619,42 @@ describe('layer boundaries: dependencies point left only (ADR-0002)', () => {
     // Exactly the two entrypoint imports fire; the app/ import is a legal
     // left-pointing dependency (infra implements app-declared ports).
     expect(messagesFor(path.join(INFRA_PROBES, 'escape.ts'), 'no-restricted-imports')).toBe(2);
+  });
+});
+
+describe('integrations/ layer: app/ calls integrations, integrations call nothing of ours but shared/ and domain/', () => {
+  it('an integration cannot import app/, infra/ or the shells, and the baselines still hold', () => {
+    expect(linesFor(path.join(INTEGRATIONS_PROBES, 'escape.ts'), 'no-restricted-imports')).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9,
+    ]);
+  });
+  it('an integration may import shared/, domain/, packages and node builtins', () => {
+    expect(messagesFor(path.join(INTEGRATIONS_PROBES, 'allowed.ts'), 'no-restricted-imports')).toBe(
+      0,
+    );
+  });
+  it('integration tests may use test tooling but still not app/, infra/ or SQL', () => {
+    expect(
+      linesFor(path.join(INTEGRATIONS_PROBES, 'escape.test.ts'), 'no-restricted-imports'),
+    ).toEqual([3, 4, 5]);
+  });
+  it.each([
+    ['app/', path.join(APP_PROBES, 'integrations.ts')],
+    ['app/ tests', path.join(APP_PROBES, 'integrations.test.ts')],
+    ['a shell (a top-level src file)', path.join(SRC_PROBES, 'integrations.ts')],
+  ])('lets %s import an integration', (_where, file) => {
+    expect(messagesFor(file, 'no-restricted-imports')).toBe(0);
+  });
+  it.each([
+    ['infra/', path.join(INFRA_PROBES, 'integrations.ts')],
+    ['infra/db/', path.join(DB_PROBES, 'integrations.ts')],
+    ['the agent module', path.join(AGENT_PROBES, 'integrations.ts')],
+    ['shared/', path.join(SHARED_PROBES, 'integrations.ts')],
+    ['shared/db/', path.join(SHARED_DB_PROBES, 'integrations.ts')],
+    ['domain/', path.join(DOMAIN_PROBES, 'integrations.ts')],
+    ['domain/ tests', path.join(DOMAIN_PROBES, 'integrations.test.ts')],
+  ])('bans %s from importing an integration', (_where, file) => {
+    expect(linesFor(file, 'no-restricted-imports')).toEqual([1]);
   });
 });
 

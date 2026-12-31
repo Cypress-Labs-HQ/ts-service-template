@@ -6,6 +6,7 @@ import {
   loadLlmConfig,
   loadMcpOwner,
   loadOptionalLlmConfig,
+  loadSlackConfig,
 } from './config.js';
 
 const VALID_ENV = { DATABASE_URL: 'postgres://user:pass@localhost:5432/app' };
@@ -174,5 +175,37 @@ describe('loadOptionalLlmConfig', () => {
     expect(() => loadOptionalLlmConfig({ OPENROUTER_API_KEY: KEY, LLM_MODEL: 'nope' })).toThrow(
       /LLM_MODEL/,
     );
+  });
+});
+
+describe('loadSlackConfig', () => {
+  const TOKEN = 'xoxb-1234-5678-not-a-real-token';
+  const CHANNEL = 'C0123456789';
+
+  it('returns null without a bot token (unset or blank), so alerts go to the log', () => {
+    expect(loadSlackConfig({})).toBeNull();
+    expect(loadSlackConfig({ SLACK_BOT_TOKEN: '', SLACK_ALERTS_CHANNEL: CHANNEL })).toBeNull();
+  });
+
+  it('loads the token and the channel ID together', () => {
+    expect(loadSlackConfig({ SLACK_BOT_TOKEN: TOKEN, SLACK_ALERTS_CHANNEL: CHANNEL })).toEqual({
+      token: TOKEN,
+      channel: CHANNEL,
+    });
+  });
+
+  it('needs the channel ID once a token is set, and refuses a channel name', () => {
+    expect(() => loadSlackConfig({ SLACK_BOT_TOKEN: TOKEN })).toThrow(/SLACK_ALERTS_CHANNEL/);
+    expect(() =>
+      loadSlackConfig({ SLACK_BOT_TOKEN: TOKEN, SLACK_ALERTS_CHANNEL: '#alerts' }),
+    ).toThrow(/SLACK_ALERTS_CHANNEL/);
+  });
+
+  it('refuses a token that is not a bot token, without echoing it', () => {
+    const userToken = 'xoxp-1234-not-a-bot-token';
+    const load = () =>
+      loadSlackConfig({ SLACK_BOT_TOKEN: userToken, SLACK_ALERTS_CHANNEL: CHANNEL });
+    expect(load).toThrow(/SLACK_BOT_TOKEN/);
+    expect(load).not.toThrow(new RegExp(userToken));
   });
 });

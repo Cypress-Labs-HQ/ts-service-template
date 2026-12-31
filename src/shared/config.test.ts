@@ -3,6 +3,7 @@ import {
   DEFAULT_LLM_MODEL,
   loadApiConfig,
   loadConfig,
+  loadHookdeckConfig,
   loadLlmConfig,
   loadMcpOwner,
   loadOptionalLlmConfig,
@@ -207,5 +208,29 @@ describe('loadSlackConfig', () => {
       loadSlackConfig({ SLACK_BOT_TOKEN: userToken, SLACK_ALERTS_CHANNEL: CHANNEL });
     expect(load).toThrow(/SLACK_BOT_TOKEN/);
     expect(load).not.toThrow(new RegExp(userToken));
+  });
+});
+
+describe('loadHookdeckConfig', () => {
+  const SECRET = 'hookdeck-signing-secret-for-tests';
+
+  it('returns null when the secret is unset or blank, so webhook routes answer 503', () => {
+    expect(loadHookdeckConfig({})).toBeNull();
+    expect(loadHookdeckConfig({ HOOKDECK_SIGNING_SECRET: '' })).toBeNull();
+  });
+
+  it('loads a set secret', () => {
+    expect(loadHookdeckConfig({ HOOKDECK_SIGNING_SECRET: SECRET })).toEqual({
+      signingSecret: SECRET,
+    });
+  });
+
+  it.each([
+    ['too short', 'short'],
+    ['with whitespace', 'a secret with spaces in it'],
+  ])('refuses a secret %s, without echoing it', (_, secret) => {
+    const load = () => loadHookdeckConfig({ HOOKDECK_SIGNING_SECRET: secret });
+    expect(load).toThrow(/HOOKDECK_SIGNING_SECRET/);
+    expect(load).not.toThrow(secret);
   });
 });

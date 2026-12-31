@@ -33,6 +33,13 @@ resource; replace it with your real domain.
 - Validate at every edge with strict Zod schemas; map typed errors to HTTP
   statuses through the shared registry. Use tRPC for task requests.
 - Logging via pino (`shared/logger.ts`), never `console`.
+- Webhooks arrive through Hookdeck at `POST /webhooks/<source>`
+  (`app/webhooks.ts`, README "Webhooks"). Each `WebhookSource` gets one
+  handler built with `webhookHandler(...)`; the inbox verifies the signature
+  (`integrations/hookdeck/`), records the event in `webhook_event` only after
+  its handler succeeds, and answers a repeat delivery 200 without acting.
+  Handlers run at least once per event, so they must be idempotent. No secret
+  means 503, which Hookdeck retries; never make a handler failure a 2xx.
 - Table rules (timestamps, soft delete) live in `src/infra/db/AGENTS.md`.
 - The LLM agent lives in `src/infra/agent/` (ADR-0007). Only that module
   imports Mastra; everything else reaches it through `index.ts`

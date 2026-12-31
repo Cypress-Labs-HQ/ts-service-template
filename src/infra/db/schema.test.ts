@@ -8,8 +8,19 @@ import { getTableConfig } from 'drizzle-orm/pg-core';
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { TASK_STATUSES } from '../../domain/task.js';
+import { WebhookSource } from '../../shared/webhooks.js';
+import { insertWebhookEvent } from './factories.testing.js';
 import { createMigratedTestDb, type TestDb } from './pglite.testing.js';
-import { account, member, session, verification, taskStatus, tasks } from './schema.js';
+import {
+  account,
+  member,
+  session,
+  verification,
+  taskStatus,
+  tasks,
+  webhookEvent,
+  webhookSource,
+} from './schema.js';
 
 let testDb: TestDb;
 
@@ -106,5 +117,34 @@ it('indexes each lookup and cascades account data when a member is removed', () 
   }
   expect(getTableConfig(verification).indexes[0]?.config.columns[0]).toMatchObject({
     name: 'identifier',
+  });
+});
+
+describe('webhook_event', () => {
+  it('the webhook_source enum stays in lockstep with WebhookSource', () => {
+    expect(webhookSource.enumValues).toEqual(WebhookSource.options);
+  });
+
+  it('keys the dedupe on (source, event_id), in that order', () => {
+    const [key] = getTableConfig(webhookEvent).uniqueConstraints;
+    expect(key?.getName()).toBe('webhook_event_source_event_id');
+    expect(key?.columns.map((column) => column.name)).toEqual(['source', 'event_id']);
+  });
+
+  it('stores a source’s event once: a second row with the same event id is refused', async () => {
+    await insertWebhookEvent(testDb.db, { eventId: 'evt_unique' });
+    await expectDbError(
+      insertWebhookEvent(testDb.db, { eventId: 'evt_unique' }),
+      /webhook_event_source_event_id/,
+    );
+  });
+
+  it('rejects an id without the whe_ prefix', async () => {
+    await expectDbError(
+      testDb.db.execute(
+        sql`insert into webhook_event (id, source, event_id, payload, created_at) values ('tsk_00000000-0000-4000-8000-000000000001', 'example', 'evt_bad_id', '{}', now())`,
+      ),
+      /violates check constraint "webhook_event_id_format"/,
+    );
   });
 });

@@ -45,7 +45,8 @@
  * Export one the moment there is a caller, not before.
  */
 import { isoToMs, msToIso } from '../../shared/clock.js';
-import { tasks } from './schema.js';
+import { WebhookSource } from '../../shared/webhooks.js';
+import { tasks, webhookEvent } from './schema.js';
 import { type Db, requireRow } from './task-repo.js';
 
 /** The insert shape of a table, as drizzle infers it from the schema. */
@@ -103,4 +104,28 @@ export async function insertTask(
     updatedAt: msToIso(isoToMs(inserted.updatedAt)),
     deletedAt: inserted.deletedAt === null ? null : msToIso(isoToMs(inserted.deletedAt)),
   };
+}
+
+/**
+ * Seeds one `webhook_event` row, i.e. an event already handled. The default
+ * `eventId` is fixed like every default here, so a second row in one test
+ * passes its own (the unique (source, event_id) key refuses a repeat).
+ */
+export async function insertWebhookEvent(
+  db: Db,
+  overrides: Partial<Insert<typeof webhookEvent>> = {},
+): Promise<typeof webhookEvent.$inferSelect> {
+  const inserted = requireRow(
+    await db
+      .insert(webhookEvent)
+      .values({
+        source: WebhookSource.enum.example,
+        eventId: 'evt_seeded',
+        payload: { id: 'evt_seeded' },
+        createdAt: FACTORY_TS,
+        ...overrides,
+      })
+      .returning(),
+  );
+  return { ...inserted, createdAt: msToIso(isoToMs(inserted.createdAt)) };
 }

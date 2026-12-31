@@ -13,9 +13,9 @@
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { isoToMs, msToIso } from '../../shared/clock.js';
-import { insertTask } from './factories.testing.js';
+import { insertTask, insertWebhookEvent } from './factories.testing.js';
 import { createMigratedTestDb, type TestDb } from './pglite.testing.js';
-import { tasks } from './schema.js';
+import { tasks, webhookEvent } from './schema.js';
 import { requireRow } from './task-repo.js';
 
 let testDb: TestDb;
@@ -26,6 +26,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await testDb.db.delete(tasks);
+  await testDb.db.delete(webhookEvent);
 });
 
 afterAll(async () => {
@@ -83,5 +84,27 @@ describe('insertTask', () => {
 
     expect(second.id).not.toBe(first.id);
     expect({ ...second, id: first.id }).toEqual(first);
+  });
+});
+
+describe('insertWebhookEvent', () => {
+  it('inserts the bare defaults against the real migrated schema', async () => {
+    const row = await insertWebhookEvent(testDb.db);
+
+    expect(row.id).toMatch(/^whe_[0-9a-f-]{36}$/);
+    const only = requireRow(await testDb.db.select().from(webhookEvent));
+    expect(only).toEqual({ ...row, createdAt: only.createdAt });
+    expect(isoToMs(only.createdAt)).toBe(isoToMs(row.createdAt));
+  });
+
+  it('applies overrides over the defaults', async () => {
+    const row = await insertWebhookEvent(testDb.db, { eventId: 'evt_2', payload: { a: 1 } });
+    expect(row).toMatchObject({ eventId: 'evt_2', payload: { a: 1 } });
+  });
+
+  it('defaults are fixed: a second row needs its own eventId', async () => {
+    const first = await insertWebhookEvent(testDb.db, { eventId: 'evt_a' });
+    const second = await insertWebhookEvent(testDb.db, { eventId: 'evt_b' });
+    expect({ ...second, id: first.id, eventId: first.eventId }).toEqual(first);
   });
 });

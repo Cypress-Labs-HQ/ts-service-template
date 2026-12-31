@@ -100,6 +100,40 @@ the agent yours, rewrite the instructions in `src/infra/agent/agent.ts` and add
 tools in `src/infra/agent/tools.ts`, which walks through the pattern. See
 [ADR-0007](docs/adr/0007-agent-module.md) for the module's boundaries.
 
+### Webhooks (optional, via Hookdeck)
+
+Third-party webhooks arrive through [Hookdeck](https://hookdeck.com), which
+receives them, retries them and forwards each one to `POST /webhooks/<source>`
+signed with your project's secret. The API checks the signature over the raw
+body, refuses unknown sources (404) and bodies that aren't the source's event
+(400), and hands the event to its source's handler. An event is recorded in
+`webhook_event` once its handler succeeds, keyed by (source, event id), so a
+repeat delivery answers 200 and does nothing; a handler failure answers 500
+and Hookdeck retries. Without `HOOKDECK_SIGNING_SECRET` the API still starts
+and the routes answer 503, which Hookdeck also retries.
+
+1. **Source and connection.** In the Hookdeck dashboard, Connections →
+   **+ Connection**: create a source (pick the provider's type, or the generic
+   Webhook type) and point the provider at the source's URL; create an HTTP
+   destination whose endpoint is `https://<your-api>/webhooks/<source>`, with
+   Hookdeck Signature authentication (the default). If the provider signs its
+   webhooks, turn on its verification on the Hookdeck source: the API trusts
+   Hookdeck's signature, not the provider's.
+2. **Secret.** Copy the signing secret from Settings → Secrets
+   (`dashboard.hookdeck.com/settings/project/secrets`) into
+   `HOOKDECK_SIGNING_SECRET`: `.env` locally, your secret store in production.
+   During a delayed secret rotation Hookdeck sends both signatures
+   (`x-hookdeck-signature-2`), and either one is accepted.
+3. **Local development.** Install the CLI (`brew install hookdeck` or
+   `npm install -g hookdeck-cli`), `hookdeck login`, then run
+   `hookdeck listen 3000 <source> --path /webhooks/<source>` alongside
+   `npm run api`.
+4. **Your source.** Add it to `WebhookSource` in `src/shared/webhooks.ts`, run
+   `npm run db:generate` (it is a Postgres enum), write its handler with
+   `webhookHandler(...)` (copy `src/app/example-webhook.ts`) and register it in
+   `src/api/index.ts`. Handlers run at least once per event, so make them
+   idempotent. Then delete the `example` source the same way.
+
 ### Optional telemetry
 
 Set `VITE_FARO_URL` to a Faro collector that forwards to your Loki and Grafana stack.

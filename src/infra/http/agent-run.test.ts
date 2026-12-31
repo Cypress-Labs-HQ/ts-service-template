@@ -27,6 +27,7 @@ function app(opts: { user?: typeof alice | null; agent?: AgentRuntime | null } =
   const user = opts.user === undefined ? alice : opts.user;
   return supertest(
     buildApp({
+      webhooks: null,
       auth: {
         getUser: async () => Promise.resolve(user),
         handle: (_req, res) => {

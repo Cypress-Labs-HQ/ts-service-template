@@ -9,14 +9,17 @@ import {
   boolean,
   check,
   index,
+  jsonb,
   pgEnum,
   pgTable,
   text,
   timestamp,
+  unique,
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
 import type { Id } from '../../domain/id.js';
 import { TASK_ID_PREFIX, TASK_STATUSES } from '../../domain/task.js';
+import { WebhookSource } from '../../shared/webhooks.js';
 
 // Spread keeps the domain tuple as the single source of truth; schema.test.ts
 // pins the enum ⟷ domain lockstep.
@@ -119,5 +122,36 @@ export const tasks = pgTable(
   (t) => [
     index('tasks_user_created_idx').on(t.userId, t.createdAt, t.id),
     idFormat('tasks', TASK_ID_PREFIX, t.id),
+  ],
+);
+
+// WebhookSource's own enum object keeps it the single source of truth; schema.test.ts pins
+// the lockstep. A new source is a new enum value, so a migration.
+export const webhookSource = pgEnum('webhook_source', WebhookSource.enum);
+
+const WEBHOOK_EVENT_ID_PREFIX = 'whe';
+
+/**
+ * The webhook inbox (app/webhooks.ts): one row per event a source's handler
+ * has handled, written only after it succeeded. The unique (source, event_id)
+ * key is the dedupe: a redelivery of a recorded event is acknowledged and
+ * nothing else happens. Rows are written once and never updated or deleted,
+ * so the table has created_at (= when the event was handled) and no
+ * updated_at or deleted_at (src/infra/db/AGENTS.md).
+ */
+export const webhookEvent = pgTable(
+  'webhook_event',
+  {
+    id: prefixedId(WEBHOOK_EVENT_ID_PREFIX),
+    source: webhookSource('source').notNull(),
+    /** The source's own event id (e.g. Stripe's `evt_…`), not Hookdeck's. */
+    eventId: text('event_id').notNull(),
+    /** The verified body as JSON, kept for audit and replay by hand. */
+    payload: jsonb('payload').$type<unknown>().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).notNull(),
+  },
+  (t) => [
+    unique('webhook_event_source_event_id').on(t.source, t.eventId),
+    idFormat('webhook_event', WEBHOOK_EVENT_ID_PREFIX, t.id),
   ],
 );

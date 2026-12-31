@@ -1,4 +1,6 @@
+import { exampleWebhook } from '../app/example-webhook.js';
 import { createTaskService } from '../app/task-service.js';
+import { createWebhookReceiver } from '../app/webhooks.js';
 import { createAgentRuntimeFromConfig } from '../infra/agent/index.js';
 import { createAgentStore } from '../infra/db/agent-store.js';
 import { createAuth } from '../infra/db/auth.js';
@@ -12,9 +14,10 @@ import { createAuth } from '../infra/db/auth.js';
  */
 import { connectLiveDb } from '../infra/db/live-db.js';
 import { createTaskRepo } from '../infra/db/task-repo.js';
+import { createWebhookEventRepo } from '../infra/db/webhook-event-repo.js';
 import { buildApp } from '../infra/http/app.js';
 import { systemClock } from '../shared/clock.js';
-import { loadApiConfig, loadOptionalLlmConfig } from '../shared/config.js';
+import { loadApiConfig, loadHookdeckConfig, loadOptionalLlmConfig } from '../shared/config.js';
 import { createLogger } from '../shared/logger.js';
 
 const config = loadApiConfig();
@@ -37,7 +40,22 @@ const agent = createAgentRuntimeFromConfig(loadOptionalLlmConfig(), {
   tasksFor,
 });
 
-const server = buildApp({ tasksFor, auth, agent, logger }).listen(config.port, () => {
+// Off (webhook routes answer 503, which Hookdeck retries) until
+// HOOKDECK_SIGNING_SECRET is set. Each source in shared/webhooks.ts has one handler.
+const hookdeck = loadHookdeckConfig();
+if (hookdeck === null) logger.warn('HOOKDECK_SIGNING_SECRET is not set: webhooks answer 503');
+const webhooks =
+  hookdeck === null
+    ? null
+    : createWebhookReceiver({
+        signingSecret: hookdeck.signingSecret,
+        repo: createWebhookEventRepo(live.db),
+        handlers: { example: exampleWebhook(logger) },
+        clock: systemClock,
+        logger,
+      });
+
+const server = buildApp({ tasksFor, auth, agent, webhooks, logger }).listen(config.port, () => {
   logger.info({ port: config.port }, 'api listening');
 });
 

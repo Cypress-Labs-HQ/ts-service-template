@@ -9,11 +9,13 @@ import express, {
   type Response,
 } from 'express';
 import type { TaskService } from '../../app/task-service.js';
+import type { WebhookReceiver } from '../../app/webhooks.js';
 import type { Logger } from '../../shared/logger.js';
 import type { AgentRuntime } from '../agent/index.js';
 import { AGENT_RUN_PATH, agentRunHandler } from './agent-run.js';
 import { HealthWire, NotFoundWire, resolveWireError, send } from './contract.js';
 import { router } from './router.js';
+import { webhookRoutes } from './webhooks.js';
 
 // Per-request child logger bound by the requestContext middleware. OPTIONAL:
 // registering the context middleware first is a preference, not a load-bearing
@@ -79,9 +81,11 @@ export function buildApp(deps: {
   auth: AuthAdapter;
   /** The agent; null when no LLM is configured (its route answers 503). */
   agent: AgentRuntime | null;
+  /** The webhook inbox; null when no Hookdeck signing secret is set (its route answers 503). */
+  webhooks: WebhookReceiver | null;
   logger: Logger;
 }): Express {
-  const { tasksFor, auth, agent, logger } = deps;
+  const { tasksFor, auth, agent, webhooks, logger } = deps;
   const app = express();
   // Never advertise the framework: X-Powered-By is an attacker-facing
   // fingerprint with zero upside.
@@ -91,6 +95,9 @@ export function buildApp(deps: {
   app.use(requestContext(logger));
   // Better Auth reads the original request stream.
   app.all('/api/auth/*path', auth.handle);
+  // Webhooks read their raw body (Hookdeck signs the exact bytes), so they
+  // come before the JSON parser.
+  app.use(webhookRoutes(webhooks));
   app.use(express.json());
 
   app.get('/health', (_req, res) => {

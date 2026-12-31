@@ -6,6 +6,12 @@ import type { Response } from 'express';
 import { isHttpError } from 'http-errors';
 import { z } from 'zod';
 import { TaskChangedError, TaskNotFoundError } from '../../app/task-service.js';
+import {
+  InvalidWebhookPayloadError,
+  InvalidWebhookSignatureError,
+  UnknownWebhookSourceError,
+  WebhooksUnavailableError,
+} from '../../app/webhooks.js';
 import { InvalidTitleError, InvalidTransitionError } from '../../domain/errors.js';
 import {
   AgentUnavailableError,
@@ -110,9 +116,24 @@ const resolveAgentRunError: ErrorMapping = (err) => {
   return undefined;
 };
 
+/** Webhook deliveries (infra/http/webhooks.ts). Hookdeck retries anything but a 2xx. */
+const resolveWebhookError: ErrorMapping = (err) => {
+  if (err instanceof InvalidWebhookSignatureError)
+    return { status: 401, body: { error: 'invalid_signature' } };
+  if (err instanceof UnknownWebhookSourceError)
+    return { status: 404, body: { error: 'unknown_webhook_source' } };
+  if (err instanceof InvalidWebhookPayloadError)
+    return { status: 400, body: { error: 'invalid_webhook_payload', message: err.message } };
+  // 503, not 500: a deliberate state (no signing secret yet) that Hookdeck retries through.
+  if (err instanceof WebhooksUnavailableError)
+    return { status: 503, body: { error: 'webhooks_unavailable' } };
+  return undefined;
+};
+
 const ERROR_REGISTRY: readonly ErrorMapping[] = [
   resolveTaskError,
   resolveAgentRunError,
+  resolveWebhookError,
   httpErrorPassthrough,
 ];
 

@@ -141,3 +141,31 @@ export function loadSlackConfig(
   }
   return { token: parsed.data.SLACK_BOT_TOKEN, channel: parsed.data.SLACK_ALERTS_CHANNEL };
 }
+
+const HookdeckEnv = z.object({
+  // The Hookdeck project's signing secret (dashboard: Settings → Secrets). Only
+  // its shape is checked, and the error never echoes it (see loadLlmConfig).
+  HOOKDECK_SIGNING_SECRET: z
+    .string()
+    .min(16, 'Expected a Hookdeck signing secret')
+    .regex(/^\S+$/, 'Expected a Hookdeck signing secret without whitespace'),
+});
+
+export type HookdeckConfig = Readonly<{ signingSecret: string }>;
+
+/**
+ * The secret Hookdeck signs forwarded webhooks with. Unset or blank means the
+ * webhook routes answer 503, which Hookdeck retries, in every environment:
+ * the API still starts, and no event is lost before the secret is set.
+ */
+export function loadHookdeckConfig(
+  env: Record<string, string | undefined> = process.env,
+): HookdeckConfig | null {
+  const secret = env['HOOKDECK_SIGNING_SECRET'];
+  if (secret === undefined || secret === '') return null;
+  const parsed = HookdeckEnv.safeParse(env);
+  if (!parsed.success) {
+    throw new Error(`Invalid Hookdeck configuration:\n${z.prettifyError(parsed.error)}`);
+  }
+  return { signingSecret: parsed.data.HOOKDECK_SIGNING_SECRET };
+}

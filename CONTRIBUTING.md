@@ -30,5 +30,6 @@ Read [AGENTS.md](AGENTS.md) before editing the web app. See the [README](README.
 - Conventional commits (`feat:`, `fix:`, `chore:`, ...) — enforced by the
   commit-msg hook locally and commitlint in CI.
 - The pre-push hook runs `check:fast`; bypass in emergencies with
-  `git push --no-verify` (CI still gates).
+  `git push --no-verify` (CI still gates). Agent sessions cannot bypass it
+  (`scripts/claude-hooks.mjs`).
 - Import order, formatting: autofixed — `npm run lint:fix && npm run format`.

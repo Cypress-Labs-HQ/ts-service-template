@@ -292,6 +292,7 @@ export default tseslint.config(
         {
           devDependencies: [
             '**/*.test.ts',
+            '**/*.test.mjs',
             '**/*.spec.ts',
             // Test-support modules (e.g. db/pglite.testing.ts): imported only by
             // tests, so they may use dev-only test deps like pglite — the same

@@ -41,7 +41,6 @@
     "test:api": "vitest run --coverage",
     "test:web": "cd web && vitest run --coverage",
     "test:e2e": "playwright test -c web/playwright.config.ts",
-    "staged": "lint-staged",
     "env:init": "node scripts/init-env.mjs",
     "setup": "npm run env:init && docker compose up -d --wait && npm run db:migrate"
   },
@@ -100,7 +99,6 @@
     "fast-check": "^4.9.0",
     "jsdom": "31.3.0",
     "knip": "^6.27.0",
-    "lint-staged": "17.7.0",
     "lucide-react": "1.91.0",
     "msw": "2.15.0",
     "npm-run-all2": "^9.0.2",
@@ -124,13 +122,5 @@
     "vitest": "^4.1.12",
     "zustand": "5.1.0"
   },
-  "license": "MIT",
-  "lint-staged": {
-    "*.{ts,tsx,mjs}": [
-      "prettier --write --ignore-unknown",
-      "oxlint --type-aware",
-      "eslint --no-warn-ignored"
-    ],
-    "*.{json,md,yml,yaml,css}": "prettier --write --ignore-unknown"
-  }
+  "license": "MIT"
 }

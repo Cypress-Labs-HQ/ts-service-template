@@ -9,6 +9,24 @@
             "command": "node \"$CLAUDE_PROJECT_DIR\"/scripts/claude-hooks.mjs guard-bash"
           }
         ]
+      },
+      {
+        "matcher": "Read|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR\"/scripts/context-guard.mjs"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR\"/scripts/poll-guard.mjs"
+          }
+        ]
       }
     ],
     "PostToolUse": [

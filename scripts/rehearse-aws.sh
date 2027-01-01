@@ -30,7 +30,10 @@ if ! supported_node; then
       exit 1
     }
     export PATH="$(dirname "$runtime"):$PATH"
-    supported_node || exit 1
+    supported_node || {
+      echo "Node $(node -v) does not match package.json engines (expected the form \">=X.Y.Z <N\")." >&2
+      exit 1
+    }
   fi
 fi
 export CF_API_TOKEN="$token"

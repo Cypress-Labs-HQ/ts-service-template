@@ -221,7 +221,9 @@ dependencies for everything the API, worker or MCP process imports.
 - Git hooks (auto-wired on install): pre-push runs `check:fast`. The commit-msg hook
   enforces conventional commits. Claude Code sessions also format and lint
   each file as it is edited, and cannot skip the git hooks
-  (`.claude/settings.json`, `scripts/claude-hooks.mjs`). CI (`.github/workflows/ci.yml`) is the real
+  (`.claude/settings.json`, `scripts/claude-hooks.mjs`). They are also kept from
+  reading whole generated, vendored or lock files and from sleep-polling
+  (`scripts/context-guard.mjs`, `scripts/poll-guard.mjs`). CI (`.github/workflows/ci.yml`) is the real
   gate — static + unit (`check`, split across four runners), e2e (build +
   Playwright), docker (the shipped image), and commitlint; require them all in
   branch protection.

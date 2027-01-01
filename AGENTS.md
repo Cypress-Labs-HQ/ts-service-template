@@ -50,6 +50,9 @@ resource; replace it with your real domain.
   (`npx vitest run <file>`). Do not run `npm run check` or `check:fast`
   yourself before pushing; push and fix what the hook reports. Never skip
   the hook (`--no-verify` is refused in agent sessions).
+- Don't read whole lockfiles or build output, and don't sleep-poll: wait on a
+  condition, use `gh run watch` in the background, or wait for the
+  background-task notification. Hooks refuse both and say what to do instead.
 - **Never suppress a rule** (`any`, `!`, `ts-ignore`, disable comments) to get
   green — fix the type or the design. Ratchets (coverage thresholds, lint
   bans) defend a reached state: never lower one (ADR-0003).

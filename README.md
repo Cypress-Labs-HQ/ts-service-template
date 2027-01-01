@@ -6,7 +6,7 @@ and change their status.
 
 ## Quick start
 
-Use Node 22.22.2 or newer in the 22 series and Docker with Compose.
+Use Node 26.15.0 or newer in the 26 series and Docker with Compose.
 
 ```sh
 nvm use

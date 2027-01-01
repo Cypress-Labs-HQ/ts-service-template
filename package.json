@@ -5,7 +5,7 @@
   "description": "Full-stack TypeScript starter with TanStack Start, tRPC, Better Auth and PostgreSQL.",
   "type": "module",
   "engines": {
-    "node": ">=22.22.2 <23"
+    "node": ">=26.15.0 <27"
   },
   "scripts": {
     "rehearse:aws": "bash scripts/rehearse-aws.sh",
@@ -83,7 +83,7 @@
     "@trpc/client": "11.37.2",
     "@types/express": "^5.0.6",
     "@types/http-errors": "^2.0.5",
-    "@types/node": "^22.20.1",
+    "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
@@ -122,5 +122,10 @@
     "vitest": "^5.1.2",
     "zustand": "5.1.1"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "allowScripts": {
+    "esbuild": true,
+    "core-js": false,
+    "fsevents": false
+  }
 }

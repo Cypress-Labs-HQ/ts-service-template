@@ -41,9 +41,15 @@ resource; replace it with your real domain.
   Add a table's factory there when a second suite needs it, and
   keep its defaults fixed — a hidden counter makes outcomes depend on test
   order. `factories.testing.test.ts` pins that bare defaults still insert.
-- **Done = `npm run check` green** (typecheck + oxlint + eslint + knip +
-  prettier + full test suite with coverage ratchets). `npm run check:fast`
-  scopes tests to the diff vs origin/main for quick iteration.
+- **The gate before a PR is `git push`.** The pre-push hook runs
+  `npm run check:fast` (typecheck + oxlint + eslint + knip + prettier + the
+  tests affected by the diff vs origin/main); CI runs `npm run check`, the
+  full suite with coverage ratchets. Each edited file is formatted and linted
+  on its own as you go (a Claude Code hook): fix what it reports at once.
+  While iterating, run only the tests you are changing
+  (`npx vitest run <file>`). Do not run `npm run check` or `check:fast`
+  yourself before pushing; push and fix what the hook reports. Never skip
+  the hook (`--no-verify` is refused in agent sessions).
 - **Never suppress a rule** (`any`, `!`, `ts-ignore`, disable comments) to get
   green — fix the type or the design. Ratchets (coverage thresholds, lint
   bans) defend a reached state: never lower one (ADR-0003).
@@ -115,8 +121,10 @@ Use one npm install and one lockfile. Keep the generated route tree and SQL migr
 
 ## Checks
 
-Write failing tests first. Run `npm run check`, then `npm run build` and
-`npm run test:e2e` with a disposable `TEST_DATABASE_URL`. See the README.
+Write failing tests first. Iterate with targeted `npx vitest run <file>`;
+`git push` runs `npm run check:fast` as the gate (see above). Run
+`npm run build` and `npm run test:e2e` with a disposable `TEST_DATABASE_URL`
+when the change touches them. See the README.
 Each logic and store file needs 90% coverage. Each hook file needs 80%.
 Cover rendering in Playwright. Check new entry routes with cold loads and
 the scoped axe rules. Keep each initial load under 200 KiB of gzip JavaScript.

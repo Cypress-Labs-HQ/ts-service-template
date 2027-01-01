@@ -218,9 +218,10 @@ dependencies for everything the API, worker or MCP process imports.
 
 - `npm run check` — typecheck ∥ oxlint+eslint ∥ knip ∥ prettier, then the full
   suite with coverage. `check:fast` scopes tests to the diff vs origin/main.
-- Git hooks (auto-wired on install): pre-commit formats and lints staged files.
-  Pre-push runs `check:fast`. The commit-msg hook
-  enforces conventional commits. CI (`.github/workflows/ci.yml`) is the real
+- Git hooks (auto-wired on install): pre-push runs `check:fast`. The commit-msg hook
+  enforces conventional commits. Claude Code sessions also format and lint
+  each file as it is edited, and cannot skip the git hooks
+  (`.claude/settings.json`, `scripts/claude-hooks.mjs`). CI (`.github/workflows/ci.yml`) is the real
   gate — static + unit (`check`, split across four runners), e2e (build +
   Playwright), docker (the shipped image), and commitlint; require them all in
   branch protection.

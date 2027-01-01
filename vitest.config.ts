@@ -4,7 +4,7 @@ export default defineConfig({
   test: {
     globals: false,
     environment: 'node',
-    include: ['src/**/*.{test,spec}.ts'],
+    include: ['src/**/*.{test,spec}.ts', 'scripts/claude-hooks.test.mjs'],
     setupFiles: ['./vitest.setup.ts'],
     // `--changed` (the pre-push hook's test scoping) only follows the import
     // graph. These files are read at RUNTIME by tests (fs, execFileSync,

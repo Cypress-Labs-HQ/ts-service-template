@@ -68,14 +68,28 @@ export default defineConfig({
       // an excluded shell (with a justification comment above) instead.
       thresholds: {
         // perFile stops an aggregate from hiding one untested module.
+        // Vitest 5 glob thresholds below do NOT inherit it, so each glob sets
+        // its own `perFile: true`; without it, its 100s gate only the aggregate.
         perFile: true,
         // SQL confinement: every SQL query lives in a db/ module (enforced by
         // the no-restricted-imports ban in eslint.config.mjs) and is fully
         // covered by tests against pglite. An untested query is a bug.
-        'src/**/db/**/*.ts': { statements: 100, branches: 100, functions: 100, lines: 100 },
+        'src/**/db/**/*.ts': {
+          perFile: true,
+          statements: 100,
+          branches: 100,
+          functions: 100,
+          lines: 100,
+        },
         // domain/ is the pure decision core — its tests are cheap
         // (plain-object in/out), so full coverage is the floor, not a stretch.
-        'src/domain/**/*.ts': { statements: 100, branches: 100, functions: 100, lines: 100 },
+        'src/domain/**/*.ts': {
+          perFile: true,
+          statements: 100,
+          branches: 100,
+          functions: 100,
+          lines: 100,
+        },
         // Global per-file floor. The template itself ships at 100% everywhere
         // non-excluded (see the report), but the floor is deliberately 90:
         // headroom so a fork's first hard-to-cover adapter is a judgment call,

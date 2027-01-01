@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { http, HttpResponse } from 'msw';
+import { http, HttpResponse } from 'msw/http';
 import { setupServer } from 'msw/node';
 import type { PropsWithChildren } from 'react';
 import { expect, it } from 'vitest';
@@ -34,7 +34,7 @@ it('loads server data with Query, filters locally, and refreshes after a mutatio
       return HttpResponse.json({ result: { data: created } });
     }),
   );
-  server.listen({ onUnhandledRequest: 'error' });
+  server.listen({ onUnhandledFrame: 'error' });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   try {
     const { result, unmount } = renderHook(() => useTasks(createApi('http://localhost', '')), {

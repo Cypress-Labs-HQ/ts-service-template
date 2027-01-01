@@ -3,7 +3,11 @@
 # and the cooldown below.
 #
 # Minor and patch bumps share one weekly PR per ecosystem so CI runs once for
-# them. Majors arrive one PR each, because each one needs reading.
+# them. Majors arrive one PR each, because each one needs reading. The
+# exception is the test tooling: vitest pins @vitest/* to its own version,
+# @vitest/mocker caps the msw major it accepts, and the Stryker runner pins
+# its core, so these only upgrade together and share one PR at every update
+# type.
 # The cooldown holds back a release until it is a week old: most hijacked
 # npm releases are caught and pulled within days.
 version: 2
@@ -15,6 +19,9 @@ updates:
     cooldown:
       default-days: 7
     groups:
+      # Listed first: a dependency joins the first group it matches.
+      test-tooling:
+        patterns: [vitest, '@vitest/*', '@stryker-mutator/*', msw]
       npm-minor-and-patch:
         update-types: [minor, patch]
 

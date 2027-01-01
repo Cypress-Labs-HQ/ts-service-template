@@ -23,9 +23,6 @@
   "ignoreDependencies": ["pino-pretty"],
   // Session Manager is an AWS CLI system plugin checked before provisioning.
   "ignoreBinaries": ["session-manager-plugin"],
-  // src/oxlint-guardrails.test.ts passes `-c .oxlintrc.json` to the oxlint
-  // CLI; knip parses the argument as an import specifier and can't resolve it.
-  "ignoreUnresolved": [".oxlintrc.json"],
   // Exported TYPES used in the same file are seams for future consumers.
   // Exported VALUES used only in-file stay flagged as dead exports.
   "ignoreExportsUsedInFile": { "interface": true, "type": true }

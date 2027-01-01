@@ -73,8 +73,8 @@ Use one npm install and one lockfile. Keep the generated route tree and SQL migr
 
 ## Web app
 
-- Use React 19.3.1, TanStack Start 1.170.1, Router 1.171.0, Query 5.108.7,
-  Zustand 5.1.0, tRPC 11.36.15 and Better Auth 1.7.30.
+- Use React 19.3.1, TanStack Start 1.170.3, Router 1.172.1, Query 5.108.9,
+  Zustand 5.1.1, tRPC 11.37.2 and Better Auth 1.7.32.
   Keep the pins in this file and `package.json` in sync.
 - Use **Tailwind CSS 4.3.5**. Use CSS theme variables in `web/src/styles.css`.
   Use the local shadcn components in `components/ui` first. Use Radix for

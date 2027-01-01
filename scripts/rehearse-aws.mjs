@@ -221,7 +221,10 @@ async function rehearse() {
   const read = () => JSON.parse(readFileSync(c.manifest, 'utf8'));
   const previous = existsSync(c.manifest) ? read() : undefined;
   await ensureRecord(api, c.domain, previous?.dns?.content, previous?.dns);
-  if (c.plan) return main(args);
+  if (c.plan) {
+    await main(args);
+    return;
+  }
   const { launch, testSession } = await import('../web/e2e/rehearsal.testing.ts');
   const browser = await launch();
   try {

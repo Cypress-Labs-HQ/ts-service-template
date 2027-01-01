@@ -215,6 +215,20 @@ describe('openRouterModel', () => {
   });
 });
 
+/** The JSON body of the first request the configured runtime sends OpenRouter. */
+async function firstRequestBody(model: string): Promise<unknown> {
+  const fetchSpy = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('offline'));
+  const agent = createAgentRuntimeFromConfig(
+    { apiKey: 'sk-or-explicit', model },
+    { logger: silent, tasksFor },
+  );
+  if (agent === null) throw new Error('expected a runtime');
+  await collect(await agent.run(turn()));
+  const body = fetchSpy.mock.calls[0]?.[1]?.body;
+  if (typeof body !== 'string') throw new Error('expected a JSON request body');
+  return JSON.parse(body);
+}
+
 describe('createAgentRuntimeFromConfig', () => {
   it('is null without an LLM config, and says so once in the log', () => {
     const { logger, lines } = capturingLogger();
@@ -236,20 +250,6 @@ describe('createAgentRuntimeFromConfig', () => {
     expect(agent).not.toBeNull();
     expect(lines).toEqual([]);
   });
-
-  /** The JSON body of the first request the configured runtime sends OpenRouter. */
-  async function firstRequestBody(model: string): Promise<unknown> {
-    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('offline'));
-    const agent = createAgentRuntimeFromConfig(
-      { apiKey: 'sk-or-explicit', model },
-      { logger: silent, tasksFor },
-    );
-    if (agent === null) throw new Error('expected a runtime');
-    await collect(await agent.run(turn()));
-    const body = fetchSpy.mock.calls[0]?.[1]?.body;
-    if (typeof body !== 'string') throw new Error('expected a JSON request body');
-    return JSON.parse(body);
-  }
 
   it('asks OpenRouter to cache the prompt of an Anthropic model', async () => {
     const body = await firstRequestBody('anthropic/claude-opus-5.5');

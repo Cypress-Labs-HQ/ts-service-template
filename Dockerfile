@@ -2,7 +2,10 @@
 # The phantom-dependency lint ban (eslint.config.mjs) exists precisely so this
 # image cannot be missing a transitively-resolved package at runtime.
 
-FROM public.ecr.aws/docker/library/node:22-slim AS build
+# Every RUN uses the build machine's own platform, so building the x86_64
+# production image on an ARM64 machine never runs Node under emulation. The
+# compiled output is the same on every platform.
+FROM --platform=$BUILDPLATFORM public.ecr.aws/docker/library/node:26-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
@@ -13,13 +16,21 @@ ENV API_ORIGIN=http://api:3000
 RUN npm run build:web
 RUN npm run build:api
 
-FROM public.ecr.aws/docker/library/node:22-slim
-ENV NODE_ENV=production
+FROM --platform=$BUILDPLATFORM public.ecr.aws/docker/library/node:26-slim AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 # Better Auth has optional peers for other frameworks and the Drizzle CLI.
-# The API only needs the runtime adapter and the PostgreSQL driver.
-RUN npm ci --omit=dev --omit=optional && npm cache clean --force
+# The API only needs the runtime adapter and the PostgreSQL driver. Omitting
+# optional dependencies leaves no platform-specific binaries, so this tree runs
+# on any target. Install scripts are off because they would run for the build
+# platform; no production dependency needs one.
+RUN npm ci --omit=dev --omit=optional --ignore-scripts
+
+FROM public.ecr.aws/docker/library/node:26-slim
+ENV NODE_ENV=production
+WORKDIR /app
+COPY package.json package-lock.json ./
+COPY --from=deps /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/web/dist ./web/dist
 COPY infra/web.mjs ./web/server.mjs

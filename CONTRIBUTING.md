@@ -3,7 +3,7 @@
 ## Setup
 
 ```sh
-nvm use                # Node 22.22.2+ in the 22 series
+nvm use                # Node 26.15.0+ in the 26 series
 npm ci                 # wires .githooks with prepare
 npm run setup          # creates .env, starts Postgres and migrates
 npm run dev            # starts the API and web app

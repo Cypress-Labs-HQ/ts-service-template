@@ -8,7 +8,7 @@ Run `npm run test:aws:offline` manually to check deployment and teardown safegua
 
 Use a fresh AWS account with a budget alert and an unused hostname in a delegated Cloudflare zone. Confirm the budget recipients, regional service access, available credits and limits. Alerts do not cap spending. Record the resources already in the account. Include a separate, similarly named test resource to verify isolation.
 
-Use Node 22.22.2 or later in the 22 series, Bash, OpenSSL, a local Docker daemon with linux/amd64 support, AWS CLI v2 and its Session Manager plugin on macOS or Linux. Run from a trusted checkout with a temporary non-root profile. Clear ambient AWS credential variables. For a compatible profile, use [AWS browser login](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sign-in.html). Keep credentials out of the repo.
+Use Node 26.15.0 or later in the 26 series, Bash, OpenSSL, a local Docker daemon with linux/amd64 support, AWS CLI v2 and its Session Manager plugin on macOS or Linux. Run from a trusted checkout with a temporary non-root profile. Clear ambient AWS credential variables. For a compatible profile, use [AWS browser login](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sign-in.html). Keep credentials out of the repo.
 
 The operator must be able to manage the three CloudFormation stacks and their EC2/VPC, RDS, Secrets Manager, ECR, IAM and S3 resources. Include instance role creation and PassRole, first-use service-linked roles, public AMI parameter lookup, ECR push, secret reads, SSM remote-host port forwarding and Run Command. These are privileged operations. The host has a separate role. Manual deployment requires no GitHub role or Cloudflare credentials.
 
@@ -23,7 +23,7 @@ npm run rehearse:aws -- "${args[@]}" --plan
 npm run rehearse:aws -- "${args[@]}"
 ```
 
-Only the second command provisions resources, incurs charges, writes DNS and creates a synthetic user and task. It opts into the existing `--yes` deployment mode. Explicit account, STS, stack ownership and manifest checks still apply. The launcher selects a compatible Node 22 from PATH, nvm or a `NODE22_BIN` directory, then falls back to npm exec with Node 22.24.0, which may download that runtime. Normal deploy and teardown commands keep their existing prompts and protections.
+Only the second command provisions resources, incurs charges, writes DNS and creates a synthetic user and task. It opts into the existing `--yes` deployment mode. Explicit account, STS, stack ownership and manifest checks still apply. The launcher selects a Node matching `package.json` engines from PATH, nvm (`.nvmrc`) or a `NODE_BIN` directory, then falls back to npm exec with the latest release of that major, which may download that runtime. Normal deploy and teardown commands keep their existing prompts and protections.
 
 The runner accepts only `sandbox.<zone>` on an active zone. It refuses existing or wildcard records and verifies the new Elastic IP against the recorded host before creating a DNS-only A record with Auto TTL. It saves the record in `dns` in the private manifest. It checks authoritative DNS before local resolution to avoid caching an absent name. Allow about 40 minutes for negative caches plus resolver timeouts. A failed run may leave billable resources. If a DNS write succeeded but its ID was not saved, stop and reconcile ownership manually. Never adopt an existing record by name. A retry with the same manifest repeats the rehearsal and may add another synthetic user.
 

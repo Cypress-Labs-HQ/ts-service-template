@@ -68,7 +68,7 @@ resource; replace it with your real domain.
 ## Tooling
 
 Read `docs/adr/` for decisions.
-Run commands from the repository root with Node 22.22.2 or later in the 22 series.
+Run commands from the repository root with Node 26.15.0 or later in the 26 series.
 Use one npm install and one lockfile. Keep the generated route tree and SQL migrations in Git.
 
 ## Web app

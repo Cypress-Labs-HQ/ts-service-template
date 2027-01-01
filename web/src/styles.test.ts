@@ -7,6 +7,9 @@ const read = (path: string) => readFileSync(join(import.meta.dirname, path), 'ut
 const css = read('styles.css');
 const button = read('components/ui/button.tsx');
 
+// The body of the first CSS rule the selector matches, or ''.
+const block = (selector: RegExp) => selector.exec(css)?.[1] ?? '';
+
 // Brace depth at a position: 0 means the rule is unlayered and top-level.
 const depthAt = (source: string, index: number) => {
   const before = source.slice(0, index);
@@ -60,7 +63,6 @@ describe('motion defaults', () => {
 });
 
 describe('elevation tokens', () => {
-  const block = (selector: RegExp) => selector.exec(css)?.[1] ?? '';
   const light = block(/:root,\s*\.light \{([^}]*)\}/);
   const dark = block(/\.dark \{([^}]*)\}/);
   const theme = block(/@theme inline \{([^}]*)\}/);
@@ -78,10 +80,10 @@ describe('elevation tokens', () => {
 // The alpha of a translucent black such as `rgb(0 0 0 / 0.4)`, or 0.
 const black = (value: string) => Number(/^rgb\(0 0 0 \/ (0?\.\d+)\)$/.exec(value)?.[1] ?? 0);
 
-describe('scrim', () => {
-  const block = (selector: RegExp) => selector.exec(css)?.[1] ?? '';
-  const scrim = (selector: RegExp) => /--scrim: ([^;]+);/.exec(block(selector))?.[1] ?? '';
+// The --scrim value inside the rule the selector matches.
+const scrim = (selector: RegExp) => /--scrim: ([^;]+);/.exec(block(selector))?.[1] ?? '';
 
+describe('scrim', () => {
   it('dims the page behind dialogs with translucent black in both themes', () => {
     // A foreground-coloured scrim turns near-white in dark mode and lightens the page.
     expect(black(scrim(/:root,\s*\.light \{([^}]*)\}/))).toBeGreaterThan(0);

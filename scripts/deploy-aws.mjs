@@ -259,7 +259,10 @@ export async function main(args = process.argv.slice(2), beforeRelease) {
     write(tmp);
     renameSync(tmp, c.manifest);
   }
-  if (c.update) return updateStack(c, saved, aws, persist, log, template(c.update, c.disposable));
+  if (c.update) {
+    updateStack(c, saved, aws, persist, log, template(c.update, c.disposable));
+    return;
+  }
   if (c.plan) return;
   execFileSync('session-manager-plugin', ['--version']);
   execFileSync('docker', ['info'], { stdio: 'ignore' });

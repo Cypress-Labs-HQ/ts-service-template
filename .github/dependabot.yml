@@ -22,8 +22,20 @@ updates:
       # Listed first: a dependency joins the first group it matches.
       test-tooling:
         patterns: [vitest, '@vitest/*', '@stryker-mutator/*', msw]
+      # pglite-socket pins its extension peers to one exact pglite version,
+      # so the pair only upgrades together.
+      pglite:
+        patterns: ['@electric-sql/pglite*']
       npm-minor-and-patch:
         update-types: [minor, patch]
+    # pglite 0.6 bundles PostgreSQL 19, and the test database must stay on
+    # the production major (RDS PostgreSQL 18). Lift both rules together
+    # with the RDS upgrade.
+    ignore:
+      - dependency-name: '@electric-sql/pglite'
+        versions: ['>=0.6']
+      - dependency-name: '@electric-sql/pglite-socket'
+        versions: ['>=0.3']
 
   - package-ecosystem: github-actions
     directories: [/, /.github/actions/setup]

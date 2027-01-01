@@ -63,7 +63,7 @@
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
     "@commitlint/cli": "^21.3.0",
-    "@commitlint/config-conventional": "^20.3.1",
+    "@commitlint/config-conventional": "^21.3.0",
     "@electric-sql/pglite": "0.5.17",
     "@electric-sql/pglite-socket": "0.2.20",
     "@eslint/js": "^10.0.1",
